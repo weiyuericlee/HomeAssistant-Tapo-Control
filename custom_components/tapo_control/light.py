@@ -115,19 +115,29 @@ class TapoNightlight(TapoLightEntity):
             return
         if ATTR_BRIGHTNESS in kwargs:
             intensity = max(1, round(kwargs[ATTR_BRIGHTNESS] * 100 / 255))
-            await self._hass.async_add_executor_job(
+            result = await self._hass.async_add_executor_job(
                 self._controller.setNightlightConfig, intensity
             )
+            if "error_code" not in result or result["error_code"] == 0:
+                self._attr_brightness = round(intensity * 255 / 100)
         if ATTR_BRIGHTNESS not in kwargs or not self._attr_is_on:
-            await self._hass.async_add_executor_job(
+            result = await self._hass.async_add_executor_job(
                 self._controller.manualNightlightOp, True
             )
+            if "error_code" not in result or result["error_code"] == 0:
+                self._attr_is_on = True
+                self._attr_state = "on"
+        self.async_write_ha_state()
         await self._coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs) -> None:
-        await self._hass.async_add_executor_job(
+        result = await self._hass.async_add_executor_job(
             self._controller.manualNightlightOp, False
         )
+        if "error_code" not in result or result["error_code"] == 0:
+            self._attr_is_on = False
+            self._attr_state = "off"
+        self.async_write_ha_state()
         await self._coordinator.async_request_refresh()
 
     def updateTapo(self, camData):
